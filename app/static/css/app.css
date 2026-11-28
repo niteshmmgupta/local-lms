@@ -1,34 +1,40 @@
-/* Local LMS design system — calm personal media library.
-   Neutral surfaces, a single accent, restrained motion, the video weighted
-   heavier than its controls. Light / Dark driven by [data-theme] on <html>. */
+/* Local LMS design system — a warm, confident personal cinema.
+   Ink-navy dark / warm-paper light, one cobalt accent + a coral "live" accent
+   used sparingly, purposeful motion, the video weighted above its controls. */
 
 :root {
-  --bg: #f4f5f7;
+  --bg: #efeee9;
+  --bg-tint: #e9e7df;
   --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --surface-3: #e5e8ec;
-  --border: #dfe3e8;
-  --border-strong: #c7ccd4;
-  --text: #191c21;
-  --text-muted: #5c6672;
-  --text-faint: #8a929c;
-  --accent: #2f68e0;
-  --accent-hover: #2256c4;
+  --surface-2: #f0efe9;
+  --surface-3: #e5e3da;
+  --border: #e4e1d7;
+  --border-strong: #cbc7ba;
+  --text: #1a1b20;
+  --text-muted: #5d616c;
+  --text-faint: #8b8f99;
+  --accent: #2f5dff;
+  --accent-hover: #1e49e6;
   --accent-contrast: #ffffff;
-  --accent-soft: #e5edfb;
-  --success: #2f8f5b;
-  --success-soft: #e2f1e9;
-  --danger: #c23b3b;
-  --danger-soft: #f7e4e4;
-  --warning: #b7791f;
-  --shadow-sm: 0 1px 2px rgba(18, 22, 28, 0.06), 0 1px 3px rgba(18, 22, 28, 0.08);
-  --shadow-md: 0 4px 12px rgba(18, 22, 28, 0.10);
-  --shadow-lg: 0 12px 32px rgba(18, 22, 28, 0.18);
-  --radius: 10px;
-  --radius-sm: 7px;
-  --radius-lg: 14px;
+  --accent-soft: #e6ecff;
+  --accent-glow: rgba(47, 93, 255, .30);
+  --live: #ff5c35;
+  --live-soft: #ffe7df;
+  --success: #1f9d5b;
+  --success-soft: #e0f3e8;
+  --danger: #d33b3b;
+  --danger-soft: #f8e4e4;
+  --warning: #c47f1a;
+  --grad-brand: linear-gradient(140deg, #3b6bff 0%, #1fb6ff 100%);
+  --grad-accent: linear-gradient(135deg, var(--accent), #5a7bff);
+  --shadow-sm: 0 1px 2px rgba(20, 22, 30, 0.05), 0 1px 3px rgba(20, 22, 30, 0.07);
+  --shadow-md: 0 6px 18px rgba(20, 22, 30, 0.10);
+  --shadow-lg: 0 18px 44px rgba(20, 22, 30, 0.20);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
   --gap: 16px;
-  --header-h: 56px;
+  --header-h: 58px;
   --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
           "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Fira Code", Menlo,
@@ -37,27 +43,33 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e1013;
-  --surface: #16191e;
-  --surface-2: #1c2026;
-  --surface-3: #242a31;
-  --border: #2a3039;
-  --border-strong: #3a424d;
-  --text: #e8eaed;
-  --text-muted: #9aa3ad;
-  --text-faint: #6b7480;
-  --accent: #5b8cff;
-  --accent-hover: #74a0ff;
-  --accent-contrast: #0e1013;
-  --accent-soft: #1b2944;
-  --success: #46b377;
-  --success-soft: #16281f;
-  --danger: #e06666;
-  --danger-soft: #2a1a1a;
-  --warning: #d6a44a;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --bg: #090b11;
+  --bg-tint: #0d1019;
+  --surface: #11141d;
+  --surface-2: #161b26;
+  --surface-3: #1e2431;
+  --border: #242b39;
+  --border-strong: #353f51;
+  --text: #ecedf2;
+  --text-muted: #9aa1af;
+  --text-faint: #69707e;
+  --accent: #5b86ff;
+  --accent-hover: #779bff;
+  --accent-contrast: #070b14;
+  --accent-soft: #17233f;
+  --accent-glow: rgba(91, 134, 255, .45);
+  --live: #ff7d4d;
+  --live-soft: #2a1812;
+  --success: #3fbf7a;
+  --success-soft: #11231a;
+  --danger: #e46a6a;
+  --danger-soft: #2a1717;
+  --warning: #e0ab52;
+  --grad-brand: linear-gradient(140deg, #4d82ff 0%, #2fc6ff 100%);
+  --grad-accent: linear-gradient(135deg, var(--accent), #6a8dff);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.62);
   color-scheme: dark;
 }
 
@@ -777,4 +789,133 @@ html.theme-anim .modal, html.theme-anim .login-box, html.theme-anim .btn {
   .course-card .bar > span, .continue-card .cc-progress > span { width: var(--w, 0%); }
   .lesson-item .eq i { animation: none !important; height: 60%; }
   .spinner > span { animation: none !important; }
+}
+
+/* ======================================================================
+   Visual identity v2 — more character & dynamism (both themes)
+   ====================================================================== */
+
+/* subtle layered depth on the page background (very low opacity) */
+body {
+  background:
+    radial-gradient(1100px 560px at 100% -8%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+    radial-gradient(900px 520px at -8% 108%, color-mix(in srgb, var(--live) 6%, transparent), transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* themed thin scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: content-box; }
+
+/* brand mark: gradient + glow + hover shine */
+.brand .logo, .login-box .logo {
+  background: var(--grad-brand) !important;
+  box-shadow: 0 4px 14px var(--accent-glow);
+  position: relative; overflow: hidden;
+}
+.brand .logo::after, .login-box .logo::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.5) 50%, transparent 70%);
+  transform: translateX(-130%); transition: transform .6s ease;
+}
+.app-header:hover .brand .logo::after, .login-box:hover .logo::after { transform: translateX(130%); }
+
+/* primary buttons: gradient + accent glow */
+.btn-primary {
+  background: var(--grad-accent);
+  border-color: transparent;
+  box-shadow: 0 3px 12px var(--accent-glow);
+}
+.btn-primary:hover {
+  background: var(--grad-accent); filter: brightness(1.07);
+  box-shadow: 0 5px 18px var(--accent-glow); transform: translateY(-1px);
+}
+:focus-visible { box-shadow: 0 0 0 4px var(--accent-glow); }
+
+/* course cards: accent ring + sheen sweep + deeper hover */
+.course-card { position: relative; }
+.course-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .2s ease; pointer-events: none;
+}
+.course-card:hover::after { box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--accent) 55%, transparent); }
+.course-card:hover { box-shadow: var(--shadow-lg); }
+.course-card .art { position: relative; overflow: hidden; }
+.course-card .art::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.22) 50%, transparent 68%);
+  transform: translateX(-130%); transition: transform .65s cubic-bezier(.2,.7,.2,1);
+}
+.course-card:hover .art::before { transform: translateX(130%); }
+.course-card .cc-action { transition: gap .18s ease, color .18s ease; }
+.course-card:hover .cc-action { gap: 7px; color: var(--accent-hover); }
+
+/* refined typographic fallback artwork (curated duotone, not random rainbow) */
+.course-card .art .fallback {
+  position: relative;
+  background:
+    radial-gradient(130% 100% at 22% 12%, color-mix(in srgb, hsl(var(--h,224) 85% 62%) 55%, transparent), transparent 55%),
+    linear-gradient(150deg, hsl(var(--h,224) 42% 24%), hsl(calc(var(--h,224) + 18) 48% 13%));
+  color: #fff; font-weight: 800; letter-spacing: .04em;
+  text-shadow: 0 2px 8px rgba(0,0,0,.35);
+}
+.course-card .art .fallback::after {
+  content: ""; position: absolute; right: 10px; bottom: 9px; width: 20px; height: 20px; opacity: .5;
+  background: #fff;
+  -webkit-mask: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E");
+  mask: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E");
+}
+
+/* continue card: gradient rail + play thumb + faint glow */
+.continue-card { position: relative; overflow: hidden; border-left: none; text-decoration: none; }
+.continue-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--grad-accent); }
+.continue-card::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, var(--accent-glow), transparent 70%); pointer-events: none; }
+.continue-card .thumb { background: var(--grad-brand); box-shadow: 0 6px 18px var(--accent-glow); }
+.continue-card .thumb svg { width: 30px; height: 30px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+
+/* seek bar glow + live-coloured bookmark markers */
+.seek .played { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+.seek .bm-marker { background: var(--live); }
+.bookmark-row .bm-time { color: var(--live); }
+
+/* outline current lesson: accent rail */
+.lesson-item.current { position: relative; }
+.lesson-item.current::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--accent); }
+
+/* now-playing equalizer uses the warm live accent for extra pop */
+.lesson-item .eq i { background: var(--live); }
+
+/* filter / theme active state tinted with the accent */
+.filter-group button[aria-pressed="true"], .theme-switch button[aria-pressed="true"] { color: var(--accent); }
+
+/* ---- video surface gestures: controls pass-through + hold hints ---- */
+video { touch-action: none; }
+.controls { pointer-events: none; }
+.controls > * { pointer-events: auto; }
+
+.hold-hint {
+  position: absolute; top: 0; bottom: 0; width: 40%;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: #fff; z-index: 7; pointer-events: none;
+}
+.hold-hint.left { left: 0; --hx: -4px; background: radial-gradient(ellipse 80% 60% at left center, rgba(0,0,0,.45), transparent 72%); }
+.hold-hint.right { right: 0; --hx: 4px; background: radial-gradient(ellipse 80% 60% at right center, rgba(0,0,0,.45), transparent 72%); }
+.hold-hint.show { display: flex; animation: fadeIn .14s ease; }
+.hold-hint .hint-glyph { display: flex; gap: -4px; }
+.hold-hint .hint-glyph svg { width: 30px; height: 30px; animation: hintPulse .7s ease-in-out infinite; }
+.hold-hint .hint-glyph svg:nth-child(2) { animation-delay: .14s; margin-left: -8px; }
+.hold-hint .hint-text {
+  font: 800 14px/1 var(--font); letter-spacing: .03em;
+  background: rgba(0,0,0,.52); padding: 4px 12px; border-radius: 20px;
+  backdrop-filter: blur(3px);
+}
+@keyframes hintPulse { 0%,100% { opacity: .45; transform: translateX(0); } 50% { opacity: 1; transform: translateX(var(--hx)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .course-card .art::before, .brand .logo::after, .login-box .logo::after { display: none; }
+  .hold-hint .hint-glyph svg { animation: none !important; }
 }

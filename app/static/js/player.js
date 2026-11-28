@@ -104,8 +104,12 @@
       if (isFinite(video.duration)) { video.currentTime = parseFloat(range.value); }
     });
 
-    // click the video surface to play/pause
-    video.addEventListener("click", togglePlay);
+    // Rich pointer gestures on the video surface:
+    //   single tap/click  -> play/pause
+    //   double tap/click   -> fullscreen
+    //   press & hold RIGHT -> fast-forward (speed boost), release restores speed
+    //   press & hold LEFT  -> rewind, release resumes
+    initVideoGestures();
 
     // PiP availability
     if (document.pictureInPictureEnabled && !video.disablePictureInPicture) {
@@ -162,6 +166,96 @@
       if (document.pictureInPictureElement) document.exitPictureInPicture();
       else video.requestPictureInPicture().catch(function () { toast("Picture-in-picture unavailable"); });
     } catch (e) { toast("Picture-in-picture unavailable"); }
+  }
+
+  // ---- video surface gestures ------------------------------------------
+  var G = {
+    holdTimer: null, holdActive: false, side: null, prevRate: 1,
+    rewindRAF: null, lastTap: 0, tapTimer: null, wasPlaying: false,
+    startX: 0, moved: false,
+  };
+  var HOLD_MS = 350, BOOST = 2, REWIND_RATE = 2.6, TAP_MS = 250, MOVE_TOL = 14;
+
+  function sideOf(clientX) {
+    var r = video.getBoundingClientRect();
+    return (clientX - r.left) < r.width / 2 ? "left" : "right";
+  }
+  function initVideoGestures() {
+    video.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      G.moved = false; G.startX = e.clientX; G.side = sideOf(e.clientX);
+      try { video.setPointerCapture(e.pointerId); } catch (_) {}
+      clearTimeout(G.holdTimer);
+      G.holdTimer = setTimeout(function () { startHold(G.side); }, HOLD_MS);
+    });
+    video.addEventListener("pointermove", function (e) {
+      if (Math.abs(e.clientX - G.startX) > MOVE_TOL) { G.moved = true; clearTimeout(G.holdTimer); }
+    });
+    var up = function (e) {
+      clearTimeout(G.holdTimer);
+      try { video.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (G.holdActive) { endHold(); return; }
+      if (G.moved) return;
+      handleTap();
+    };
+    video.addEventListener("pointerup", up);
+    video.addEventListener("pointercancel", function () {
+      clearTimeout(G.holdTimer); if (G.holdActive) endHold();
+    });
+    // suppress the native dblclick (we manage taps ourselves)
+    video.addEventListener("dblclick", function (e) { e.preventDefault(); });
+  }
+  function handleTap() {
+    var now = Date.now();
+    if (now - G.lastTap < TAP_MS) {            // double tap -> fullscreen
+      clearTimeout(G.tapTimer); G.lastTap = 0;
+      toggleFullscreen();
+    } else {                                    // wait to see if a second tap comes
+      G.lastTap = now;
+      G.tapTimer = setTimeout(function () { G.lastTap = 0; togglePlay(); }, TAP_MS);
+    }
+  }
+  function startHold(side) {
+    G.holdActive = true;
+    G.wasPlaying = !video.paused;
+    G.prevRate = video.playbackRate;
+    if (side === "right") {
+      var rate = Math.max(video.playbackRate + 1, BOOST);
+      video.playbackRate = rate;
+      if (video.paused) video.play().catch(function () {});
+      showHint("right", rate.toFixed(rate % 1 ? 2 : 0) + "×");
+    } else {
+      video.pause();
+      showHint("left", "Rewind");
+      var last = performance.now();
+      var loop = function (t) {
+        var dt = (t - last) / 1000; last = t;
+        video.currentTime = Math.max(0, video.currentTime - REWIND_RATE * dt);
+        updateSeekUI(video.currentTime, video.duration);
+        $("t-cur").textContent = fmt(video.currentTime);
+        if (video.currentTime <= 0) { endHold(); return; }
+        G.rewindRAF = requestAnimationFrame(loop);
+      };
+      G.rewindRAF = requestAnimationFrame(loop);
+    }
+  }
+  function endHold() {
+    if (!G.holdActive) return;
+    G.holdActive = false;
+    if (G.rewindRAF) { cancelAnimationFrame(G.rewindRAF); G.rewindRAF = null; }
+    video.playbackRate = G.prevRate;            // resume the set speed
+    if (G.side === "left" && G.wasPlaying) video.play().catch(function () {});
+    hideHints();
+    saveProgress(true);                          // a hold is a deliberate seek
+  }
+  function showHint(side, text) {
+    var el = $(side === "right" ? "hint-right" : "hint-left");
+    if (!el) return;
+    el.querySelector(".hint-text").textContent = text;
+    el.classList.add("show");
+  }
+  function hideHints() {
+    ["hint-left", "hint-right"].forEach(function (id) { var e = $(id); if (e) e.classList.remove("show"); });
   }
 
   // ====================================================================
@@ -893,6 +987,14 @@
     sp.className = "spinner"; sp.id = "spinner"; sp.setAttribute("aria-hidden", "true");
     sp.innerHTML = "<span></span>";
     vb.appendChild(sp);
+    // fast-forward / rewind hold indicators
+    var hl = document.createElement("div");
+    hl.className = "hold-hint left"; hl.id = "hint-left"; hl.setAttribute("aria-hidden", "true");
+    hl.innerHTML = '<div class="hint-glyph">' + I.back10 + I.back10 + '</div><div class="hint-text">Rewind</div>';
+    var hr = document.createElement("div");
+    hr.className = "hold-hint right"; hr.id = "hint-right"; hr.setAttribute("aria-hidden", "true");
+    hr.innerHTML = '<div class="hint-glyph">' + I.fwd10 + I.fwd10 + '</div><div class="hint-text">2×</div>';
+    vb.appendChild(hl); vb.appendChild(hr);
     var tip = document.createElement("div");
     tip.className = "seek-tip"; tip.id = "seek-tip"; tip.setAttribute("aria-hidden", "true");
     $("seek").appendChild(tip);

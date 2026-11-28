@@ -118,9 +118,10 @@
     if (c.artwork) {
       art = '<img src="' + c.artwork + '" alt="" loading="lazy" />';
     } else {
-      var hue = hueFor(c.title);
-      art = '<div class="fallback" style="background:linear-gradient(135deg,hsl(' + hue +
-        ',42%,46%),hsl(' + ((hue + 40) % 360) + ',46%,38%))">' + escapeHtml(initials(c.title)) + '</div>';
+      // constrained hue near the cobalt accent (200–256) for a curated,
+      // consistent duotone — never a random rainbow.
+      var hue = 200 + (hueFor(c.title) % 56);
+      art = '<div class="fallback" style="--h:' + hue + '">' + escapeHtml(initials(c.title)) + '</div>';
     }
     var countText = c.lessonCount
       ? (c.completed + " / " + c.lessonCount + " lessons")

@@ -167,6 +167,15 @@ courses/
 Shortcuts are ignored while typing in a field or operating a menu/slider, so
 `Space` on a focused button activates it exactly once.
 
+### Mouse / touch gestures (on the video)
+
+| Gesture | Action |
+|---------|--------|
+| Single click / tap | Play / pause |
+| Double click / tap | Fullscreen |
+| Press & hold on the **right** half | Fast-forward (speed boost) — release restores your set speed |
+| Press & hold on the **left** half | Rewind — release resumes playback |
+
 ## Optional login
 
 Login is enabled only when both a username and a password (or password hash) are
