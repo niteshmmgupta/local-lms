@@ -4,6 +4,7 @@
 !/courses/.gitkeep
 !/courses/README.md
 /progress.json
+/catalog-cache.json
 /progress.json.lock
 /progress.legacy-backup.json
 /imported_courses.json

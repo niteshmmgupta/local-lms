@@ -152,26 +152,42 @@ def build_library_payload():
     catalog = lib.catalog()
     snap = store.snapshot()
     lessons = snap["lessons"]
+    last_lesson = snap["last_lesson"]
+
+    # One pass over stored progress, bucketed by course (first path segment).
+    # This avoids walking each course a second time just to count completion.
+    agg = {}
+    for lid, rec in lessons.items():
+        course = lid.split("/", 1)[0]
+        a = agg.setdefault(course, {"completed": 0, "in_progress": 0, "last": ""})
+        if rec.get("completed"):
+            a["completed"] += 1
+        elif rec.get("started") and (rec.get("position") or 0) > 0:
+            a["in_progress"] += 1
+        ua = rec.get("updated_at", "")
+        if ua > a["last"]:
+            a["last"] = ua
+
     courses_out = []
     for c in catalog["courses"]:
         name = c["name"]
-        prefix = name + "/"
-        last_activity = ""
-        for lid, rec in lessons.items():
-            if lid.startswith(prefix):
-                ua = rec.get("updated_at", "")
-                if ua > last_activity:
-                    last_activity = ua
-        prog = store.course_progress(name, c["lesson_ids"])
+        a = agg.get(name, {"completed": 0, "in_progress": 0, "last": ""})
+        total = c["lesson_count"]
+        prog = {
+            "total": total,
+            "completed": min(a["completed"], total) if total else a["completed"],
+            "in_progress": a["in_progress"],
+            "last_lesson": last_lesson.get(name),
+        }
         courses_out.append({
             "name": name,
             "title": name,
-            "lessonCount": c["lesson_count"],
+            "lessonCount": total,
             "completed": prog["completed"],
             "inProgress": prog["in_progress"],
             "action": course_card_action(prog),
             "artwork": url_for("lms.art", art=c["artwork"]) if c["artwork"] else None,
-            "lastActivity": last_activity or None,
+            "lastActivity": a["last"] or None,
             "url": url_for("lms.course_page", course=name),
         })
     return {

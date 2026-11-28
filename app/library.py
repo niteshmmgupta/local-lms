@@ -19,6 +19,7 @@ percent-encoded URL path segment.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import threading
@@ -122,9 +123,10 @@ class Section:
 class Library:
     """Filesystem-backed course library rooted at a single directory."""
 
-    def __init__(self, courses_dir: str):
+    def __init__(self, courses_dir: str, cache_path: str | None = None):
         self.courses_dir = os.path.abspath(courses_dir)
         self._real_root = os.path.realpath(self.courses_dir)
+        self._cache_path = cache_path
         self._catalog_cache: dict | None = None
         self._catalog_sig = None
         self._lock = threading.Lock()
@@ -330,22 +332,32 @@ class Library:
     # -- catalog (cheap, cached) --------------------------------------------
 
     def catalog_signature(self):
-        """A cheap signature of the top-level course set for cache validation."""
+        """A cheap, JSON-able signature of the top-level course set.
+
+        Uses each top-level course folder's own mtime (which changes when
+        lessons are added/removed directly in it). Deeper edits are picked up
+        with the explicit Rescan action.
+        """
         try:
             st = os.stat(self._real_root)
         except OSError:
             return None
-        sig = [st.st_mtime_ns]
+        sig = [["@root", st.st_mtime_ns]]
         for name in self.list_course_names():
             try:
                 cst = os.stat(os.path.join(self._real_root, name))
-                sig.append((name, cst.st_mtime_ns))
+                sig.append([name, cst.st_mtime_ns])
             except OSError:
-                sig.append((name, 0))
-        return tuple(sig)
+                sig.append([name, 0])
+        return sig
 
     def build_catalog(self):
-        """List courses with lesson counts and artwork (no durations probed)."""
+        """List courses with lesson counts and artwork.
+
+        Each course is walked exactly once for its count; no videos are opened
+        and no durations are probed. Completion is derived later from stored
+        progress by course prefix, so no second walk is needed here.
+        """
         courses = []
         for name in self.list_course_names():
             courses.append(
@@ -353,27 +365,60 @@ class Library:
                     "name": name,
                     "lesson_count": self.count_lessons(name),
                     "artwork": self.find_artwork(name),
-                    "lesson_ids": self.lesson_ids(name),
                 }
             )
         return courses
 
+    def _load_disk_cache(self):
+        if not self._cache_path or not os.path.exists(self._cache_path):
+            return None
+        try:
+            with open(self._cache_path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            return None
+
+    def _save_disk_cache(self, data) -> None:
+        if not self._cache_path:
+            return
+        try:
+            tmp = self._cache_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+            os.replace(tmp, self._cache_path)
+        except OSError:
+            pass
+
     def catalog(self, refresh: bool = False):
-        """Return the catalog, cached until the top-level course set changes."""
+        """Return the catalog, cached in memory and on disk.
+
+        The on-disk cache makes a server restart instant unless a top-level
+        course folder changed since the last scan.
+        """
         with self._lock:
             sig = self.catalog_signature()
-            if (
-                not refresh
-                and self._catalog_cache is not None
-                and self._catalog_sig == sig
-            ):
+            if not refresh and self._catalog_cache is not None and self._catalog_sig == sig:
                 return self._catalog_cache
+            if not refresh:
+                disk = self._load_disk_cache()
+                if disk and disk.get("sig") == sig:
+                    cat = {"built_at": disk.get("built_at", time.time()),
+                           "courses": disk.get("courses", [])}
+                    self._catalog_cache = cat
+                    self._catalog_sig = sig
+                    return cat
             cat = {"built_at": time.time(), "courses": self.build_catalog()}
             self._catalog_cache = cat
             self._catalog_sig = sig
+            self._save_disk_cache({"sig": sig, "built_at": cat["built_at"], "courses": cat["courses"]})
             return cat
 
     def invalidate(self):
         with self._lock:
             self._catalog_cache = None
             self._catalog_sig = None
+            if self._cache_path and os.path.exists(self._cache_path):
+                try:
+                    os.remove(self._cache_path)
+                except OSError:
+                    pass

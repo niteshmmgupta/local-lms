@@ -9,6 +9,8 @@ real course library or watch history.
 
 from __future__ import annotations
 
+import os
+
 from flask import Flask
 
 from .config import Settings, get_or_create_secret, load_settings
@@ -29,7 +31,10 @@ def create_app(settings: Settings | None = None) -> Flask:
         JSON_SORT_KEYS=False,
     )
 
-    library = Library(settings.courses_dir)
+    library = Library(
+        settings.courses_dir,
+        cache_path=os.path.join(settings.state_dir, "catalog-cache.json"),
+    )
 
     def _exists(lesson_id: str) -> bool:
         try:
