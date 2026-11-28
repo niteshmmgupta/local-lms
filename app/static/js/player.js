@@ -314,6 +314,7 @@
     applyMediaPrefs();
     video.src = meta.url;
     video.load();
+    startWatchdog();
 
     pushHistory(id, opts);
     loadLessonMeta(id);     // captions + authoritative bookmarks/progress
@@ -411,6 +412,32 @@
   ["canplay", "playing", "seeked", "pause", "error", "stalled", "emptied"].forEach(function (ev) {
     video.addEventListener(ev, function () { showSpinner(false); });
   });
+
+  // --- stall watchdog: turn an endless spinner into an actionable message ---
+  var watchdog = null;
+  function startWatchdog() { clearWatchdog(); watchdog = setTimeout(function () {
+    if (current && current.playable && video.readyState < 3 && !hasPlayed) showStallMessage();
+  }, 15000); }
+  function clearWatchdog() { if (watchdog) { clearTimeout(watchdog); watchdog = null; } }
+  ["playing", "canplay", "loadeddata", "seeked", "error"].forEach(function (ev) {
+    video.addEventListener(ev, clearWatchdog);
+  });
+  function showStallMessage() {
+    showSpinner(false);
+    var nxt = current ? nextPlayable(current.index, 1) : null;
+    showOverlay(
+      '<div class="ov-card"><h3>This video won’t play</h3>' +
+      '<p>It’s taking too long, or it uses a codec your browser can’t decode ' +
+      '— often H.265/HEVC video or AC‑3 audio, common in downloaded courses. ' +
+      'Your original file is untouched. Re-encoding to H.264 + AAC fixes it (see the README).</p>' +
+      '<div class="ov-actions">' +
+        (nxt ? '<button class="btn btn-primary" id="ov-next">Try next lesson</button>' : "") +
+        '<a class="btn" href="/media/' + encodeId(current.id) + '" download>Download file</a>' +
+        '<a class="btn" href="/">Back to library</a>' +
+      '</div></div>'
+    );
+    var b = $("ov-next"); if (b) b.addEventListener("click", function () { loadLesson(nxt.id); });
+  }
 
   // --- live "now playing" indicator on the current outline lesson ---
   function setPlaying(on) {

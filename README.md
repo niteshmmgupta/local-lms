@@ -125,11 +125,52 @@ Settings live in `config.json`:
   empty to keep access open. For a hashed password, run `python -m app.hashpw`
   and store the result in a `password_hash` field instead of `password`.
 
+## Network access
+
+By default the server listens on `127.0.0.1` only (this machine). To make it
+reachable from other devices on your network:
+
+```bash
+./lms lan
+```
+
+This binds all interfaces and prints the address(es) to open from another
+device, for example `http://192.168.1.20:5000`.
+
+On **WSL (Windows)**, that address is the WSL VM's internal IP and is not
+directly reachable from phones or other PCs. `./lms lan` prints a one-time
+`netsh interface portproxy` command to run in an elevated Windows PowerShell,
+which forwards the port from Windows to WSL; you then open
+`http://<your-Windows-LAN-IP>:5000` and allow it through the Windows firewall.
+(Windows 11 users can alternatively enable mirrored networking in `.wslconfig`.)
+
+To use a different port: `LMS_PORT=8080 ./lms on` (or `./lms lan`).
+
+## Troubleshooting
+
+**A lesson shows an endless loading spinner.** The server is serving the file,
+but your browser can't decode it. Downloaded courses are often encoded with
+**H.265/HEVC** video or **AC-3/E-AC-3** audio, which browsers don't play.
+After about 15 seconds the player now shows a message with next steps.
+
+To check a file's codecs (requires `ffprobe`/`ffmpeg`):
+
+```bash
+ffprobe -v error -show_entries stream=codec_name -of default=nw=1 "path/to/video.mp4"
+```
+
+If you see `hevc` or `ac3`/`eac3`, re-encode to browser-friendly H.264 + AAC
+(this creates a new file and leaves the original untouched):
+
+```bash
+ffmpeg -i "input.mp4" -c:v libx264 -c:a aac -movflags +faststart "output.mp4"
+```
+
+Formats like `.mkv` and `.avi` are listed but marked "not playable" when the
+browser can't decode them; the player offers the next lesson or a download.
+
 ## Notes
 
-- **Loopback by default** — the server listens on `127.0.0.1` only. To expose it
-  to other devices on your network, start it with `LMS_HOST=0.0.0.0 ./lms on`.
-- **Custom port** — `LMS_PORT=8080 ./lms on`.
 - **Data safety** — progress is saved atomically and never silently discarded.
   Missing or unplayable files produce a clear message, and original media is
   never modified.

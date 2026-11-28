@@ -22,7 +22,8 @@ PORT="${LMS_PORT:-5000}"
 HOST="${LMS_HOST:-127.0.0.1}"
 PIDFILE="$DIR/.lms.pid"
 LOGFILE="$DIR/.lms.log"
-URL="http://${HOST}:${PORT}"
+# Health-check / local address is always loopback, even when bound to 0.0.0.0.
+URL="http://127.0.0.1:${PORT}"
 
 # Pick the venv's python if present, else fall back to python3.
 if [ -x "$DIR/venv/bin/python" ]; then
@@ -111,12 +112,32 @@ status() {
   fi
 }
 
+print_lan() {
+  echo "${B}Network addresses (open from another device):${N}"
+  local ips; ips="$(hostname -I 2>/dev/null)"
+  if [ -n "$ips" ]; then
+    for ip in $ips; do
+      case "$ip" in *:*) continue;; esac   # skip IPv6
+      echo "  ${B}http://${ip}:${PORT}${N}"
+    done
+  else
+    echo "  (could not detect an IP; run: hostname -I)"
+  fi
+  if grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null; then
+    echo "${Y}  WSL note:${N} that address is the WSL VM's IP. To reach it from phones/"
+    echo "  other PCs on your Wi-Fi, run this ONCE in an elevated Windows PowerShell:"
+    echo "    ${B}netsh interface portproxy add v4tov4 listenport=${PORT} listenaddress=0.0.0.0 connectport=${PORT} connectaddress=\$(wsl hostname -I)${N}"
+    echo "  then open  http://<your-windows-LAN-IP>:${PORT}  and allow it through the firewall."
+  fi
+}
+
 case "${1:-toggle}" in
   on|start)        start ;;
   off|stop)        stop ;;
   restart)         stop; start ;;
+  lan|on-lan)      HOST=0.0.0.0; stop; start && { echo; print_lan; } ;;
   status|st)       status ;;
   logs|log)        touch "$LOGFILE"; echo "Following $LOGFILE (Ctrl+C stops following, not the server)"; tail -n 20 -f "$LOGFILE" ;;
   toggle|"")       if running_pid >/dev/null; then stop; else start; fi ;;
-  *) echo "Usage: ./lms [on|off|toggle|restart|status|logs]"; exit 1 ;;
+  *) echo "Usage: ./lms [on|off|toggle|lan|restart|status|logs]"; exit 1 ;;
 esac
