@@ -746,41 +746,72 @@
     return I.circle;
   }
 
+  // Lazy outline: a section's lessons are built only when it is expanded, so
+  // opening a course with thousands of lessons stays instant (only the path
+  // to the current lesson is built up front).
+  var sectionNodes = {};   // section id -> tree node, for lazy building
+
   function renderTree() {
     var treeEl = $("outline-tree");
     treeEl.innerHTML = "";
-    var expanded = getExpanded();
-    treeEl.appendChild(renderNode(CFG.tree, expanded, true));
+    sectionNodes = {};
+    treeEl.appendChild(renderNode(CFG.tree, getExpanded()));
     updateOutlineProgress();
   }
 
-  function renderNode(node, expanded, isRoot) {
+  function renderNode(node, expanded) {
     var frag = document.createDocumentFragment();
     (node.children || []).forEach(function (child) {
-      if (child.type === "section") {
-        var sec = document.createElement("div");
-        sec.className = "tree-section";
-        sec.dataset.secId = child.id;
-        var isOpen = expanded.has(child.id);
-        if (isOpen) sec.classList.add("open");
-        var head = document.createElement("button");
-        head.className = "sec-head";
-        head.innerHTML = '<span class="chevron">' + I.chevron + '</span><span class="sec-name">' + escapeHtml(child.name) + '</span>';
-        head.setAttribute("aria-expanded", isOpen ? "true" : "false");
-        head.addEventListener("click", function () { toggleSection(sec); });
-        var kids = document.createElement("div");
-        kids.className = "sec-children";
-        var inner = document.createElement("div");
-        inner.className = "sec-inner";
-        inner.appendChild(renderNode(child, expanded, false));
-        kids.appendChild(inner);
-        sec.appendChild(head); sec.appendChild(kids);
-        frag.appendChild(sec);
-      } else {
-        frag.appendChild(renderLesson(child));
-      }
+      frag.appendChild(child.type === "section"
+        ? renderSection(child, expanded)
+        : renderLesson(child));
     });
     return frag;
+  }
+
+  function renderSection(node, expanded) {
+    var sec = document.createElement("div");
+    sec.className = "tree-section";
+    sec.dataset.secId = node.id;
+    sectionNodes[node.id] = node;
+    var head = document.createElement("button");
+    head.className = "sec-head";
+    head.innerHTML = '<span class="chevron">' + I.chevron + '</span><span class="sec-name">' + escapeHtml(node.name) + '</span>';
+    head.addEventListener("click", function () { toggleSection(sec); });
+    var kids = document.createElement("div");
+    kids.className = "sec-children";
+    var inner = document.createElement("div");
+    inner.className = "sec-inner";
+    kids.appendChild(inner);
+    sec.appendChild(head); sec.appendChild(kids);
+    if (expanded.has(node.id)) {
+      buildSection(sec);
+      sec.classList.add("open");
+      head.setAttribute("aria-expanded", "true");
+    } else {
+      sec.dataset.unbuilt = "1";
+      head.setAttribute("aria-expanded", "false");
+    }
+    return sec;
+  }
+
+  function buildSection(sec) {
+    if (sec.dataset.built) return;
+    var node = sectionNodes[sec.dataset.secId];
+    if (!node) return;
+    sec.querySelector(".sec-inner").appendChild(renderNode(node, getExpanded()));
+    sec.dataset.built = "1";
+    delete sec.dataset.unbuilt;
+  }
+
+  function buildAll() {
+    var tree = $("outline-tree"), guard = 0;
+    // Building a section reveals deeper (still unbuilt) sections; repeat until none.
+    while (guard++ < 100000) {
+      var pending = tree.querySelectorAll(".tree-section:not([data-built])");
+      if (!pending.length) break;
+      pending.forEach(buildSection);
+    }
   }
 
   function renderLesson(l) {
@@ -797,6 +828,7 @@
 
   function toggleSection(sec, forceOpen) {
     var open = forceOpen != null ? forceOpen : !sec.classList.contains("open");
+    if (open) buildSection(sec);   // lazily build its lessons on first open
     sec.classList.toggle("open", open);
     sec.querySelector(".sec-head").setAttribute("aria-expanded", open ? "true" : "false");
     if (!searching) {
@@ -806,10 +838,23 @@
     }
   }
 
+  // Expand and build the path down to a lesson, then return its element.
+  function revealLesson(id) {
+    var parts = id.split("/"), tree = $("outline-tree");
+    for (var i = 2; i < parts.length; i++) {
+      var secId = parts.slice(0, i).join("/");
+      var sec = tree.querySelector('.tree-section[data-sec-id="' + cssEsc(secId) + '"]');
+      if (sec) toggleSection(sec, true);
+    }
+    return tree.querySelector('.lesson-item[data-lesson-id="' + cssEsc(id) + '"]');
+  }
+
   function highlightCurrent() {
-    document.querySelectorAll(".lesson-item.current").forEach(function (e) { e.classList.remove("current"); });
+    document.querySelectorAll(".lesson-item.current").forEach(function (e) {
+      e.classList.remove("current"); e.removeAttribute("aria-current");
+    });
     if (!current) return;
-    var el = document.querySelector('.lesson-item[data-lesson-id="' + cssEsc(current.id) + '"]');
+    var el = revealLesson(current.id);
     if (el) {
       el.classList.add("current");
       el.setAttribute("aria-current", "true");
@@ -822,9 +867,6 @@
         stateEl.appendChild(eq);
       }
       if (!video.paused) el.classList.add("playing");
-      // expand ancestors
-      var sec = el.closest(".tree-section");
-      while (sec) { toggleSection(sec, true); sec = sec.parentElement.closest(".tree-section"); }
       el.scrollIntoView({ block: "nearest" });
     }
   }
@@ -870,13 +912,13 @@
     q = q.trim().toLowerCase();
     var tree = $("outline-tree");
     if (!q) {
-      // restore previous expansion state
+      // restore the lazy tree and the previous expansion state
       searching = false;
-      tree.querySelectorAll(".tree-hidden").forEach(function (e) { e.classList.remove("tree-hidden"); });
       renderTree(); highlightCurrent();
       return;
     }
     if (!searching) { savedExpansion = true; searching = true; }
+    buildAll();  // ensure every lesson exists in the DOM before filtering
     // show matching lessons and their ancestor sections; open those sections
     tree.querySelectorAll(".lesson-item").forEach(function (li) {
       var match = li.dataset.name.indexOf(q) !== -1;

@@ -219,7 +219,14 @@ def test_scale_course_cheap_load(dirs, browser, server):
     page.goto(f"{server.url}/course/{q('Mega Course')}", wait_until="networkidle")
     wait_ready(page)
     page.wait_for_timeout(500)
-    # outline lists all 320 lessons and is usable
+    # Lazy outline: only the current lesson's section is built up front, so the
+    # initial DOM holds far fewer than all 320 lessons (this is the speed win).
+    initial = page.locator(".lesson-item").count()
+    assert 0 < initial < 320, f"expected a partial outline, got {initial}"
+    # ...but all 8 sections are present and the whole course is reachable.
+    assert page.locator(".tree-section").count() == 8
+    page.fill("#outline-search", "Lesson 2")        # search builds the full tree
+    page.wait_for_timeout(300)
     assert page.locator(".lesson-item").count() == 320
     # opening the course must NOT fetch hundreds of media files
     assert len(media_requests) <= 3, f"media requests={len(media_requests)}"
