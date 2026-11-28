@@ -15,6 +15,16 @@
 /.lms.pid
 /.lms.log
 
+# editor / OS / tooling dotfolders (never commit these)
+.claude/
+.vscode/
+.idea/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
 # Python / virtualenv
 venv/
 __pycache__/
