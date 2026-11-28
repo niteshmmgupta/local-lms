@@ -1,161 +1,153 @@
-<div align="center">
+# Local LMS
 
-# 🎬 Local LMS
+A lightweight, offline learning platform that turns a folder of course videos
+into a clean, resumable study library. Point it at your course folders, open it
+in a browser, and pick up each lesson exactly where you left off — no internet
+connection required.
 
-**Turn a folder of course videos into a clean, resumable study library — 100% offline.**
+## Features
 
-Open your library → jump back into the exact lesson and timestamp you left → keep studying.
+- **Resume playback** — reopens the exact lesson and timestamp you left, even
+  after restarting the app.
+- **Progress tracking** — tracks *in progress* and *completed* separately, per
+  lesson and per course.
+- **Bookmarks** — create, name, and jump to timestamped markers in any lesson.
+- **Captions** — automatically detects `.vtt` subtitle files next to a video,
+  including language-tagged files (`video.en.vtt`).
+- **Full-featured player** — playback speed (0.5×–2×), picture-in-picture,
+  theater mode, and both keyboard and mouse/touch controls.
+- **Library tools** — instant course search, filters, and an in-course outline
+  search.
+- **Light and dark themes** — follows your system setting and is remembered
+  between visits.
+- **Optional login** — enable a username and password if you want it.
+- **Fully offline** — all assets are bundled locally; nothing is sent anywhere.
 
-</div>
+## Requirements
 
----
+- Python 3.9 or newer
+- A modern web browser
 
-## ✨ What you get
+## Installation
 
-| | |
-|---|---|
-| ▶️ **Resume anywhere** | Reopens the exact lesson + timestamp you left — even after a restart |
-| ✅ **Progress tracking** | Separate *in-progress* and *completed*, per lesson and per course |
-| 🔖 **Bookmarks** | Name and jump to important moments in any lesson |
-| 💬 **Captions** | Auto-detects `.vtt` subtitle files sitting next to your videos |
-| ⚡ **Real player** | Speed 0.5×–2×, picture-in-picture, theater mode, keyboard + gestures |
-| 🔎 **Search & filter** | Find courses instantly; search inside a course's outline |
-| 🌓 **Light / Dark** | System-aware theme, remembered between visits |
-| 🔐 **Optional login** | Turn on a username + password if you want |
-| 📴 **Fully offline** | No internet needed — nothing is sent anywhere |
-
----
-
-## 🚀 Get started (3 steps)
+From the project directory:
 
 ```bash
-# 1 — set up (first time only)
-cd ~/local-lms
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-
-# 2 — add your courses  →  drop folders into ./courses/  (see below)
-
-# 3 — turn it on
-./lms on
 ```
 
-Now open **http://127.0.0.1:5000** in your browser. 🎉
+> If `python3 -m venv venv` reports that `ensurepip` is unavailable (common on
+> Debian/Kali), install the venv package with `sudo apt install python3-venv`
+> and run the command again.
 
-> 💡 First time setting up a venv and it complains about `ensurepip`? Run
-> `sudo apt install python3-venv` (Debian/Kali) and repeat step 1.
+## Running
 
----
-
-## 🔌 The on/off switch
-
-No need to keep a terminal open or press Ctrl+C. Use the `lms` script:
+Use the `lms` control script. It starts the server in the background (it keeps
+running after you close the terminal) and prints the address:
 
 ```bash
-./lms           # toggle: turn on if off, off if on
-./lms on        # start (keeps running after you close the terminal)
+./lms on        # start
 ./lms off       # stop
-./lms status    # ● ON / ○ OFF + the address
+./lms           # toggle on/off
+./lms status    # show whether it is running, and the address
 ./lms restart   # restart
-./lms logs      # watch the log
+./lms logs      # follow the server log
 ```
 
-> ⭐ **Tip:** add `alias lms='~/local-lms/lms'` to your `~/.bashrc`, then just type
-> `lms` from anywhere to flip it on and off.
+Once started, open <http://127.0.0.1:5000> in your browser.
 
----
+To run it without the script, use `python run.py` and stop it with `Ctrl+C`.
 
-## 📂 Where to put your courses
+**Tip:** add `alias lms='~/local-lms/lms'` to your `~/.bashrc` so you can run
+`lms` from anywhere.
 
-Put each course in **its own folder** inside `courses/`. Sub-folders become
-sections; video files become lessons. No setup required.
+## Adding courses
+
+Place each course in its own folder inside `courses/`. Sub-folders become
+sections, and video files become lessons. No configuration is needed.
 
 ```
 courses/
 └── My First Course/
-    ├── cover.jpg                 ← optional course image
+    ├── cover.jpg                 (optional: shown on the course card)
     ├── 1. Introduction/
     │   ├── 1. Welcome.mp4
-    │   ├── 1. Welcome.vtt        ← optional captions for that video
+    │   ├── 1. Welcome.vtt        (optional: captions for that video)
     │   └── 2. Overview.mp4
     └── 2. Getting Started/
         ├── 1. Setup.mp4
         └── 2. First Steps.mp4
 ```
 
-- 🎬 Best formats: `.mp4`, `.webm`, `.m4v`, `.mov`
-- 🔢 Number items (`1.`, `2.`, `10.`) to control the order
-- 🖼️ A `cover.jpg`/`cover.png` in a course folder becomes its card image
-- 💬 Captions: a `video.vtt` (or `video.en.vtt`) next to the video is picked up automatically
+- Recommended formats for in-browser playback: `.mp4`, `.webm`, `.m4v`, `.mov`.
+- Number folders and files (`1.`, `2.`, `10.`) to control their order.
+- A `cover.jpg` or `cover.png` in a course folder is used as its card image.
+- A `video.vtt` (or `video.en.vtt`) next to a video is offered as captions.
 
-Your course files never leave your machine — the `courses/` folder is git-ignored.
+The contents of `courses/` are git-ignored, so your material stays local.
 
----
-
-## 🎮 Controls
+## Controls
 
 **On the video (mouse / touch)**
 
-| Do this | Get this |
-|---|---|
-| Single click / tap | Play / pause |
-| Double click / tap | Fullscreen |
-| Hold the **right** side | Fast-forward (release = back to normal speed) |
-| Hold the **left** side | Rewind (release = resume) |
+| Gesture             | Action                                            |
+| ------------------- | ------------------------------------------------- |
+| Single click / tap  | Play / pause                                      |
+| Double click / tap  | Fullscreen                                        |
+| Hold the right side | Fast-forward; release to return to normal speed   |
+| Hold the left side  | Rewind; release to resume                         |
 
 **Keyboard**
 
-| Key | Action | Key | Action |
-|---|---|---|---|
-| `Space` / `K` | Play / pause | `M` | Mute |
-| `J` / `←` | Back 10s | `F` | Fullscreen |
-| `L` / `→` | Forward 10s | `T` | Theater mode |
-| `N` / `P` | Next / previous lesson | `C` | Captions |
-| `B` | Bookmark here | `?` | Show all shortcuts |
+| Key          | Action                  | Key | Action        |
+| ------------ | ----------------------- | --- | ------------- |
+| `Space` / `K`| Play / pause            | `M` | Mute          |
+| `J` / `←`    | Back 10 seconds         | `F` | Fullscreen    |
+| `L` / `→`    | Forward 10 seconds      | `T` | Theater mode  |
+| `N` / `P`    | Next / previous lesson  | `C` | Captions      |
+| `B`          | Bookmark current time   | `?` | Shortcut help |
 
----
+## Configuration
 
-## 🔐 Optional login
-
-Login is **off by default**. To turn it on, edit `config.json`:
+Settings live in `config.json`:
 
 ```json
 {
   "lms_title": "My LMS",
-  "credentials": { "username": "you", "password": "your-password" }
+  "credentials": { "username": "", "password": "" }
 }
 ```
 
-Leave `username`/`password` empty to keep it open. Prefer a hashed password?
-Run `python -m app.hashpw`, then put the result in a `"password_hash"` field
-instead of `"password"`.
+- **Title** — change `lms_title` to rename your library.
+- **Login** — set both `username` and `password` to require sign-in; leave them
+  empty to keep access open. For a hashed password, run `python -m app.hashpw`
+  and store the result in a `password_hash` field instead of `password`.
 
-You can also change `"lms_title"` to whatever you want your library to be called.
+## Notes
 
----
+- **Loopback by default** — the server listens on `127.0.0.1` only. To expose it
+  to other devices on your network, start it with `LMS_HOST=0.0.0.0 ./lms on`.
+- **Custom port** — `LMS_PORT=8080 ./lms on`.
+- **Data safety** — progress is saved atomically and never silently discarded.
+  Missing or unplayable files produce a clear message, and original media is
+  never modified.
 
-## 🛠️ Good to know
-
-- **Private & loopback by default** — runs on `127.0.0.1` only. To open it to other
-  devices on your network (optional): `LMS_HOST=0.0.0.0 ./lms on`.
-- **Your data is safe** — progress is saved atomically and never silently wiped. If a
-  video file is missing or unplayable, you get a clear message and the original file
-  is never touched.
-- **Different port:** `LMS_PORT=8080 ./lms on`.
-
-<details>
-<summary>🧪 For developers (tests & isolated demo)</summary>
+## Development
 
 ```bash
 source venv/bin/activate
 pip install pytest playwright
 python -m playwright install chromium        # once
 
-# run tests (browser tests auto-skip if Chromium isn't installed)
+# Run the test suite (browser tests skip automatically if Chromium is absent)
 LMS_FFMPEG="$PWD/.devcache/ffmpeg" python -m pytest tests
+```
 
-# run against throwaway data (never touches your real library):
+To run against throwaway data without touching your real library:
+
+```bash
 export LMS_REQUIRE_OVERRIDE=1
 export LMS_COURSES_DIR="$(mktemp -d)"
 export LMS_STATE_DIR="$(mktemp -d)"
@@ -163,13 +155,13 @@ python -m tests.fixtures "$LMS_COURSES_DIR"   # build a sample library (needs ff
 LMS_PORT=5050 python run.py
 ```
 
-Project layout: `app/` (Flask backend + templates + static), `tests/`,
-`run.py` (entry point), `lms` (on/off script).
+Project layout:
 
-</details>
-
----
-
-<div align="center">
-Made for studying offline. Everything stays on your machine. 💚
-</div>
+```
+app/            Flask backend, templates, and static assets
+tests/          Test suite and fixtures
+run.py          Application entry point
+lms             Start/stop control script
+config.json     Title and optional credentials
+courses/        Your course folders (git-ignored)
+```
