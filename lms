@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Local LMS on/off switch.
+#
+#   ./lms            toggle (start if stopped, stop if running)
+#   ./lms on|start   start in the background (survives closing the terminal)
+#   ./lms off|stop   stop
+#   ./lms restart    stop then start
+#   ./lms status     show whether it's running + the URL
+#   ./lms logs       follow the server log (Ctrl+C to stop following; server keeps running)
+#
+# Config via environment (optional): LMS_PORT (default 5000), LMS_HOST
+# (default 127.0.0.1 loopback), plus the usual LMS_COURSES_DIR / LMS_STATE_DIR
+# overrides if you want an isolated run.
+
+set -euo pipefail
+
+# Resolve the project directory (where this script lives) and work from there.
+DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+cd "$DIR"
+
+PORT="${LMS_PORT:-5000}"
+HOST="${LMS_HOST:-127.0.0.1}"
+PIDFILE="$DIR/.lms.pid"
+LOGFILE="$DIR/.lms.log"
+URL="http://${HOST}:${PORT}"
+
+# Pick the venv's python if present, else fall back to python3.
+if [ -x "$DIR/venv/bin/python" ]; then
+  PY="$DIR/venv/bin/python"
+else
+  PY="$(command -v python3 || command -v python)"
+fi
+
+# --- colors (only when attached to a terminal) ---
+if [ -t 1 ]; then
+  G=$'\e[32m'; R=$'\e[31m'; Y=$'\e[33m'; B=$'\e[1m'; N=$'\e[0m'
+else
+  G=""; R=""; Y=""; B=""; N=""
+fi
+
+running_pid() {
+  # Echo the live server PID (and return 0) if running, else return 1.
+  if [ -f "$PIDFILE" ]; then
+    local pid
+    pid="$(cat "$PIDFILE" 2>/dev/null || true)"
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      echo "$pid"; return 0
+    fi
+  fi
+  # Fallback: anything listening on the port that looks like our server.
+  local pid
+  pid="$(ss -ltnpH 2>/dev/null | grep -F ":${PORT} " | grep -oP 'pid=\K[0-9]+' | head -1 || true)"
+  if [ -n "${pid:-}" ]; then echo "$pid"; return 0; fi
+  return 1
+}
+
+open_browser() {
+  if command -v wslview >/dev/null 2>&1; then wslview "$URL" >/dev/null 2>&1 || true
+  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$URL" >/dev/null 2>&1 || true
+  fi
+}
+
+start() {
+  if pid="$(running_pid)"; then
+    echo "${Y}LMS is already ON${N} (pid $pid) → ${B}${URL}${N}"
+    return 0
+  fi
+  if [ ! -e "$DIR/run.py" ]; then echo "${R}run.py not found in $DIR${N}"; exit 1; fi
+
+  # Detach fully so it keeps running after the terminal closes.
+  LMS_HOST="$HOST" LMS_PORT="$PORT" nohup "$PY" run.py >>"$LOGFILE" 2>&1 &
+  local pid=$!
+  echo "$pid" >"$PIDFILE"
+  disown 2>/dev/null || true
+
+  # Health-check the port for a few seconds.
+  for _ in $(seq 1 30); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "${R}LMS failed to start.${N} Last log lines:"; tail -n 15 "$LOGFILE" 2>/dev/null
+      rm -f "$PIDFILE"; exit 1
+    fi
+    if curl -fsS -m 1 -o /dev/null "$URL/" 2>/dev/null; then
+      echo "${G}${B}LMS is ON${N} → ${B}${URL}${N}  (pid $pid)"
+      [ "${LMS_OPEN:-0}" = "1" ] && open_browser
+      return 0
+    fi
+    sleep 0.2
+  done
+  echo "${Y}LMS started (pid $pid) but ${URL} didn't respond yet.${N} Check: ./lms logs"
+}
+
+stop() {
+  if ! pid="$(running_pid)"; then
+    echo "${Y}LMS is already OFF.${N}"; rm -f "$PIDFILE"; return 0
+  fi
+  kill "$pid" 2>/dev/null || true
+  for _ in $(seq 1 25); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.2
+  done
+  if kill -0 "$pid" 2>/dev/null; then kill -9 "$pid" 2>/dev/null || true; fi
+  rm -f "$PIDFILE"
+  echo "${R}${B}LMS is OFF.${N}"
+}
+
+status() {
+  if pid="$(running_pid)"; then
+    echo "${G}● ON${N}  pid $pid → ${B}${URL}${N}"
+  else
+    echo "${R}○ OFF${N}  (${URL})"
+  fi
+}
+
+case "${1:-toggle}" in
+  on|start)        start ;;
+  off|stop)        stop ;;
+  restart)         stop; start ;;
+  status|st)       status ;;
+  logs|log)        touch "$LOGFILE"; echo "Following $LOGFILE (Ctrl+C stops following, not the server)"; tail -n 20 -f "$LOGFILE" ;;
+  toggle|"")       if running_pid >/dev/null; then stop; else start; fi ;;
+  *) echo "Usage: ./lms [on|off|toggle|restart|status|logs]"; exit 1 ;;
+esac

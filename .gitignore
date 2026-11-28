@@ -1,0 +1,24 @@
+# Private content — never commit the real library or watch history
+/courses/
+/progress.json
+/progress.json.lock
+/progress.legacy-backup.json
+/imported_courses.json
+
+# Per-installation secret (generated at runtime)
+/secret_key
+
+# on/off switch runtime files
+/.lms.pid
+/.lms.log
+
+# Python / virtualenv
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Development caches, generated fixtures, screenshots, temp state (not shipped)
+.devcache/
+.devstate/
+screenshots/

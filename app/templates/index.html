@@ -1,116 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>{{ lms_title }}</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      padding: 0;
-      transition: background 0.3s, color 0.3s;
-    }
-
-    body.light {
-      background: #f7f7f7;
-      color: #000;
-    }
-
-    body.dark {
-      background: #121212;
-      color: #eee;
-    }
-
-    .header {
-      padding: 20px;
-      font-size: 28px;
-      font-weight: bold;
-      text-align: center;
-    }
-
-    .course-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 20px;
-      padding: 20px;
-    }
-
-    .course-card {
-      width: 280px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      background: white;
-      overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-      cursor: pointer;
-      text-align: center;
-      transition: transform 0.2s;
-    }
-
-    .course-card:hover {
-      transform: scale(1.03);
-    }
-
-    .course-card .icon-area {
-      height: 160px;
-      background: #222;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #aaa;
-      font-size: 48px;
-    }
-
-    .course-card .title {
-      padding: 10px;
-      font-weight: bold;
-      font-size: 16px;
-    }
-
-    .dark .course-card {
-      background: #1f1f1f;
-      color: #eee;
-      border-color: #333;
-    }
-
-    .dark .course-card .title {
-      color: #fff;
-    }
-
-    .theme-toggle {
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      font-size: 24px;
-      cursor: pointer;
-    }
-  </style>
-</head>
-<body class="light">
-  <div class="theme-toggle" onclick="toggleTheme()">🌓</div>
-  <div class="header">{{ lms_title }}</div>
-
-  <div class="course-grid">
-    {% for course in courses %}
-      <div class="course-card" onclick="location.href='/course/{{ course }}'">
-        <div class="icon-area">📁</div>
-        <div class="title">{{ course }}</div>
-      </div>
-    {% endfor %}
+{% extends "base.html" %}
+{% block title %}{{ lms_title }}{% endblock %}
+{% block body %}
+<header class="app-header">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 6v12l9-6z"/></svg></span>
+    <span class="title-text">{{ lms_title }}</span>
   </div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="refresh-btn" title="Rescan course folders" aria-label="Rescan course folders"></button>
+  <div class="theme-switch" role="group" aria-label="Theme"></div>
+  {% if login_enabled %}
+  <form method="post" action="{{ url_for('lms.logout') }}" style="margin:0">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <button class="icon-btn" type="submit" title="Sign out" aria-label="Sign out"></button>
+  </form>
+  {% endif %}
+</header>
 
-  <script>
-    function toggleTheme() {
-      document.body.classList.toggle('dark');
-      document.body.classList.toggle('light');
-      localStorage.setItem("theme", document.body.classList.contains("dark") ? "dark" : "light");
-    }
+<main class="library" id="library-root" aria-live="polite"></main>
 
-    window.addEventListener("DOMContentLoaded", () => {
-      const theme = localStorage.getItem("theme") || "dark";
-      document.body.classList.add(theme);
-    });
-  </script>
-</body>
-</html>
+<script>window.LMS_LIBRARY = {{ library | tojson }};</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/library.js') }}"></script>
+{% endblock %}

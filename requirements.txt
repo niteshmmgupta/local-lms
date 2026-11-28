@@ -1,0 +1,6 @@
+# Runtime dependencies for Local LMS
+Flask>=3.0,<4.0
+
+# Development / testing extras are optional and listed separately:
+#   pip install pytest playwright
+#   python -m playwright install chromium
