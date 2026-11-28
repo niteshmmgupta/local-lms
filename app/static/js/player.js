@@ -417,7 +417,7 @@
   var watchdog = null;
   function startWatchdog() { clearWatchdog(); watchdog = setTimeout(function () {
     if (current && current.playable && video.readyState < 3 && !hasPlayed) showStallMessage();
-  }, 15000); }
+  }, 20000); }
   function clearWatchdog() { if (watchdog) { clearTimeout(watchdog); watchdog = null; } }
   ["playing", "canplay", "loadeddata", "seeked", "error"].forEach(function (ev) {
     video.addEventListener(ev, clearWatchdog);
@@ -426,16 +426,20 @@
     showSpinner(false);
     var nxt = current ? nextPlayable(current.index, 1) : null;
     showOverlay(
-      '<div class="ov-card"><h3>This video won’t play</h3>' +
-      '<p>It’s taking too long, or it uses a codec your browser can’t decode ' +
-      '— often H.265/HEVC video or AC‑3 audio, common in downloaded courses. ' +
-      'Your original file is untouched. Re-encoding to H.264 + AAC fixes it (see the README).</p>' +
+      '<div class="ov-card"><h3>This video is stuck loading</h3>' +
+      '<p>The video isn’t arriving fast enough. The usual cause is a slow connection ' +
+      'between your browser and the server — on WSL this is the Windows↔WSL localhost ' +
+      'relay (see the README’s <b>Network access</b> section; mirrored networking or opening ' +
+      'the WSL-IP address usually fixes it). Much more rarely it’s an unsupported codec. ' +
+      'Your file is untouched.</p>' +
       '<div class="ov-actions">' +
-        (nxt ? '<button class="btn btn-primary" id="ov-next">Try next lesson</button>' : "") +
-        '<a class="btn" href="/media/' + encodeId(current.id) + '" download>Download file</a>' +
-        '<a class="btn" href="/">Back to library</a>' +
+        '<button class="btn btn-primary" id="ov-retry">Retry</button>' +
+        (nxt ? '<button class="btn" id="ov-next">Next lesson</button>' : "") +
+        '<a class="btn" href="/media/' + encodeId(current.id) + '" download>Download</a>' +
+        '<a class="btn" href="/">Library</a>' +
       '</div></div>'
     );
+    var r = $("ov-retry"); if (r) r.addEventListener("click", function () { hideOverlay(); loadLesson(current.id, { autoplay: true }); });
     var b = $("ov-next"); if (b) b.addEventListener("click", function () { loadLesson(nxt.id); });
   }
 
