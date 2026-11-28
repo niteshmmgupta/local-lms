@@ -1,5 +1,8 @@
-# Private content — never commit the real library or watch history
-/courses/
+# Private content — never commit the real library or watch history.
+# Keep the empty courses/ folder (and its note) but ignore everything you put in it.
+/courses/*
+!/courses/.gitkeep
+!/courses/README.md
 /progress.json
 /progress.json.lock
 /progress.legacy-backup.json

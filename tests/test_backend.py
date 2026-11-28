@@ -196,7 +196,7 @@ def test_missing_media_404(lms):
 
 
 def test_apostrophe_and_unicode_courses_open(lms):
-    # "Nitesh's Course"
+    # apostrophe in the course name (e.g. "Ada's Course")
     r = lms.client.get("/course/" + q(lms.ids["course_apos"]))
     assert r.status_code == 200
     r2 = lms.client.get("/media/" + q(lms.ids["apos_lesson"]))

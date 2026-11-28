@@ -109,9 +109,10 @@ def _write(dest_root: str, rel: str, text: str) -> None:
         fh.write(text)
 
 
-# A deliberately gnarly course name: apostrophe + the explicit "Nitesh's Course".
+# A deliberately gnarly course name plus an apostrophe-in-the-name course,
+# to exercise Unicode/punctuation and apostrophe handling end to end.
 UNICODE_COURSE = "Désign & Typography — ’Smart‘ #1 100%"
-APOS_COURSE = "Nitesh's Course"
+APOS_COURSE = "Ada's Course"
 
 
 def build_library(dest_root: str) -> dict:
